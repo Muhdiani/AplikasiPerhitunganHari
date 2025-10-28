@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.GregorianCalendar;
 
+
 public class AplikasiPerhitunganHari extends javax.swing.JFrame {
 
     // Flag untuk mencegah loop tak terbatas saat sinkronisasi komponen
@@ -279,82 +280,114 @@ public class AplikasiPerhitunganHari extends javax.swing.JFrame {
     }//GEN-LAST:event_jSpinFieldTahunPropertyChange
 
     private void jButtonHitungActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonHitungActionPerformed
-    try {
-            // Selalu jalankan perhitungan HARI DALAM BULAN (untuk jTextFieldHasil)
-            // Ini menggunakan JComboBox dan JSpinField
-            int tahun = jSpinFieldTahun.getValue();
-            int bulan = jComboBoxBulan.getSelectedIndex() + 1;
-            String namaBulan = (String) jComboBoxBulan.getSelectedItem();
-            
-            YearMonth yearMonth = YearMonth.of(tahun, bulan);
-            int jumlahHari = yearMonth.lengthOfMonth();
-            
-            // Tampilkan hasil utama di JTextField (sesuai pilihan ComboBox/SpinField)
-            jTextFieldHasil.setText("Bulan " + namaBulan + " " + tahun + " memiliki " + jumlahHari + " hari.");
+try {
+        // === BAGIAN 1: PERHITUNGAN UTAMA (JTextField) ===
+        
+        // Ini menggunakan JComboBox dan JSpinField
+        int tahun = jSpinFieldTahun.getValue();
+        int bulan = jComboBoxBulan.getSelectedIndex() + 1;
+        String namaBulan = (String) jComboBoxBulan.getSelectedItem();
+        
+        YearMonth yearMonth = YearMonth.of(tahun, bulan);
+        int jumlahHari = yearMonth.lengthOfMonth();
+        
+        // Tampilkan hasil utama di JTextField (sesuai pilihan ComboBox/SpinField)
+        jTextFieldHasil.setText("Bulan " + namaBulan + " " + tahun + " memiliki " + jumlahHari + " hari.");
 
-            
-            // =========================================================
-            // LOGIKA BARU UNTUK SELISIH HARI (Sistem Dua-Klik)
-            // =========================================================
-            
-            // Ambil tanggal YANG DIPILIH DI JCALENDAR
-            Calendar calSelected = jCalendar1.getCalendar();
-            // Paksa Era (zaman) ke AD (Masehi) untuk memperbaiki bug tahun negatif
-            calSelected.set(Calendar.ERA, GregorianCalendar.AD);
-            
-            // Konversi ke LocalDate secara manual agar lebih aman
-            int tahunTerpilih = calSelected.get(Calendar.YEAR);
-            int bulanTerpilih = calSelected.get(Calendar.MONTH) + 1; // Calendar month 0-11
-            int hariTerpilih = calSelected.get(Calendar.DAY_OF_MONTH);
-            
-            LocalDate tanggalTerpilih = LocalDate.of(tahunTerpilih, bulanTerpilih, hariTerpilih);
+        
+        // === BAGIAN 2: VARIASI 1 (Hari Pertama & Terakhir) ===
+        
+        // Tentukan Locale Indonesia untuk nama hari
+        Locale localeID = new Locale("id", "ID");
+        
+        // Dapatkan tanggal pertama dan terakhir
+        LocalDate tanggalPertama = yearMonth.atDay(1);
+        LocalDate tanggalTerakhir = yearMonth.atEndOfMonth();
+        
+        // Dapatkan nama harinya
+        String namaHariPertama = tanggalPertama.getDayOfWeek().getDisplayName(TextStyle.FULL, localeID);
+        String namaHariTerakhir = tanggalTerakhir.getDayOfWeek().getDisplayName(TextStyle.FULL, localeID);
+        
+        // Siapkan string untuk Variasi 1
+        StringBuilder infoVariasiSatu = new StringBuilder();
+        infoVariasiSatu.append("--- Info Tambahan (").append(namaBulan).append(" ").append(tahun).append(") ---\n");
+        infoVariasiSatu.append("Hari Pertama: ").append(namaHariPertama).append(", ").append(tanggalPertama).append("\n");
+        infoVariasiSatu.append("Hari Terakhir: ").append(namaHariTerakhir).append(", ").append(tanggalTerakhir).append("\n\n");
+        
 
-            // Cek apakah ini klik PERTAMA atau KEDUA
-            if (tanggalAwal == null) {
-                // --- INI ADALAH KLIK PERTAMA ---
-                
-                // 1. Simpan tanggal pertama
-                tanggalAwal = tanggalTerpilih;
-                
-                // 2. Beri instruksi di JTextArea
-                jTextAreaVariasi.setText("Tanggal Awal telah diatur ke: \n" 
-                                        + tanggalAwal + "\n\n"
-                                        + "Silakan pilih Tanggal Akhir pada kalender \n"
-                                        + "dan tekan tombol HITUNG lagi.");
-                
-            } else {
-                // --- INI ADALAH KLIK KEDUA ---
-                
-                // 1. Dapatkan tanggal kedua (tanggalAkhir)
-                LocalDate tanggalAkhir = tanggalTerpilih;
-                
-                // 2. Hitung selisih
-                long selisihHari = ChronoUnit.DAYS.between(tanggalAwal, tanggalAkhir);
+        // === BAGIAN 3: VARIASI 2 (Selisih Hari & Kabisat) ===
+        
+        // Ambil tanggal YANG DIPILIH DI JCALENDAR
+        Calendar calSelected = jCalendar1.getCalendar();
+        calSelected.set(Calendar.ERA, GregorianCalendar.AD);
+        
+        int tahunTerpilih = calSelected.get(Calendar.YEAR);
+        int bulanTerpilih = calSelected.get(Calendar.MONTH) + 1; // Calendar month 0-11
+        int hariTerpilih = calSelected.get(Calendar.DAY_OF_MONTH);
+        
+        LocalDate tanggalTerpilih = LocalDate.of(tahunTerpilih, bulanTerpilih, hariTerpilih);
 
-                // 3. Tampilkan hasil lengkap di JTextArea
-                StringBuilder info = new StringBuilder();
-                info.append("--- Hasil Perhitungan Selisih ---\n\n");
-                info.append("Tanggal Awal:\t ").append(tanggalAwal).append("\n");
-                info.append("Tanggal Akhir:\t ").append(tanggalAkhir).append("\n\n");
-                
-                // Math.abs() digunakan agar hasilnya selalu positif (misal: 30 hari)
-                info.append("Selisih:\t ").append(Math.abs(selisihHari)).append(" hari.\n\n");
-                info.append("Siklus reset. Tekan HITUNG untuk \nmemulai perhitungan selisih baru.");
-                
-                jTextAreaVariasi.setText(info.toString());
+        // Cek apakah ini klik PERTAMA atau KEDUA
+        if (tanggalAwal == null) {
+            // --- INI ADALAH KLIK PERTAMA ---
+            
+            // 1. Simpan tanggal pertama
+            tanggalAwal = tanggalTerpilih;
+            
+            // Cek Kabisat untuk tanggal Awal
+            int tahunAwal = tanggalAwal.getYear();
+            String infoKabisatAwal = java.time.Year.isLeap(tahunAwal) ? " (Tahun Kabisat)" : " (Bukan Tahun Kabisat)";
+            
+            // 2. Beri instruksi di JTextArea (Gabungkan Variasi 1 + Variasi 2)
+            // Kita gabungkan infoVariasiSatu dengan instruksi selisih hari
+            infoVariasiSatu.append("--- Perhitungan Selisih Hari ---\n");
+            infoVariasiSatu.append("Tanggal Awal telah diatur ke: \n" 
+                    + tanggalAwal + infoKabisatAwal + "\n\n"
+                    + "Silakan pilih Tanggal Akhir pada kalender \n"
+                    + "dan tekan tombol HITUNG lagi.");
+            
+            jTextAreaVariasi.setText(infoVariasiSatu.toString());
+            
+        } else {
+            // --- INI ADALAH KLIK KEDUA ---
+            
+            // 1. Dapatkan tanggal kedua (tanggalAkhir)
+            LocalDate tanggalAkhir = tanggalTerpilih;
+            
+            // 2. Hitung selisih
+            long selisihHari = ChronoUnit.DAYS.between(tanggalAwal, tanggalAkhir);
 
-                // 4. Reset tanggalAwal ke null agar siklus bisa dimulai dari awal
-                tanggalAwal = null;
-            }
+            // Cek Kabisat untuk tanggal Awal dan Akhir
+            int tahunAwal = tanggalAwal.getYear();
+            String infoKabisatAwal = java.time.Year.isLeap(tahunAwal) ? " (Tahun Kabisat)" : " (Bukan Tahun Kabisat)";
+            
+            int tahunAkhir = tanggalAkhir.getYear();
+            String infoKabisatAkhir = java.time.Year.isLeap(tahunAkhir) ? " (Tahun Kabisat)" : " (Bukan Tahun Kabisat)";
 
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this,
-                    "Terjadi kesalahan saat perhitungan: " + e.getMessage(),
-                    "Error",
-                    JOptionPane.ERROR_MESSAGE);
-            // Jika terjadi error, reset juga
+            // 3. Tampilkan hasil lengkap di JTextArea (Gabungkan Variasi 1 + Variasi 2)
+            // Kita mulai StringBuilder baru dengan infoVariasiSatu
+            StringBuilder infoLengkap = new StringBuilder(infoVariasiSatu.toString());
+            
+            infoLengkap.append("--- Hasil Perhitungan Selisih ---\n\n");
+            infoLengkap.append("Tanggal Awal:\t ").append(tanggalAwal).append(infoKabisatAwal).append("\n");
+            infoLengkap.append("Tanggal Akhir:\t ").append(tanggalAkhir).append(infoKabisatAkhir).append("\n\n");
+            infoLengkap.append("Selisih:\t ").append(Math.abs(selisihHari)).append(" hari.\n\n");
+            infoLengkap.append("Siklus reset. Tekan HITUNG untuk \nmemulai perhitungan selisih baru.");
+            
+            jTextAreaVariasi.setText(infoLengkap.toString());
+
+            // 4. Reset tanggalAwal ke null agar siklus bisa dimulai dari awal
             tanggalAwal = null;
         }
+
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this,
+                "Terjadi kesalahan saat perhitungan: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+        // Jika terjadi error, reset juga
+        tanggalAwal = null;
+    }
     }//GEN-LAST:event_jButtonHitungActionPerformed
 
     private void jComboBoxBulanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBoxBulanActionPerformed
